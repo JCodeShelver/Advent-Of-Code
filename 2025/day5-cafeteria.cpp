@@ -97,8 +97,7 @@ class SegmentTree
             if (r >= mid + 1)
                 upd(l, r, k, p->rc, mid + 1, R);
 
-            // No children exist means we are updating some subset of [L, R],
-            // but there were no lazy changes pending, and l > mid and r < mid+1
+
             // These check if one or both children do not exist, meaning that child
             // is implicitly an all-0 segment, so the min of it is 0 and the count
             // is its length.
@@ -151,11 +150,13 @@ class SegmentTree
     public:
         SegmentTree(ull l, ull r) : root(nullptr), limL(l), limR(r) {}
 
+        // Set elements l..r to k.
         void upd(ull l, ull r, int k)
         {
             upd(l, r, k, root, limL, limR);
         }
 
+        // Get min of elements l..r.
         pair<int,ull> qry(ull l, ull r)
         {
             return qry(l, r, root, limL, limR);
