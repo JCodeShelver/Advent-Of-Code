@@ -10,7 +10,8 @@ typedef unsigned long long ull;
 #define ALL(x) (x).begin(), (x).end()
 #define SZ(x) ((int)((x).size()))
 
-int main(void)
+
+void solvePartOne(void)
 {
     string s;
     getline(cin, s);
@@ -67,6 +68,62 @@ int main(void)
     }
 
     printf("%llu\n", total);
+}
+
+void solvePartTwo(void)
+{
+    vector<string> s;
+    string tmp;
+    while (!getline(cin, tmp).eof())
+        s.push_back(tmp);
+
+    ull total = 0;
+    int col = 0;
+
+    ull added = 0;
+    ull multd = 1;
+    bool add = s.back()[col] == '+';
+
+    // Over all lines:
+    while (col <= SZ(s[0]))
+    {
+        bool commit = true;
+
+        string buf;
+        REP(i, 0, SZ(s) - 2)
+        {
+            if (s[i][col] != ' ' && s[i][col] != '\0')
+            {
+                buf.push_back(s[i][col]);
+                commit = false;
+            }
+        }
+
+        if (commit)
+        {
+            printf("Total: %llu %c +%llu *%llu -> %llu\n", total, "*+"[add], added, multd, total + (add ? added : multd));
+            total += (add) ? added : multd;
+            added = 0;
+            multd = 1;
+            add = s.back()[col+1] == '+';
+        }
+        else
+        {
+            ull p;
+            from_chars(buf.c_str(), buf.c_str() + SZ(buf), p);
+            added += p;
+            multd *= p;
+        }
+
+        col++;
+    }
+
+    printf("%llu\n", total);
+}
+
+int main(void)
+{
+    solvePartTwo();
 
     return 0;
 }
