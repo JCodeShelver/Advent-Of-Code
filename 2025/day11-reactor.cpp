@@ -47,7 +47,7 @@ struct SimpleQueue
         delete temp;
         return removed;
     }
-    
+
     int empty()
     {
         return sz == 0;
@@ -57,9 +57,9 @@ struct SimpleQueue
 unordered_map<int, vi> outputs;
 unordered_map<int, ull> inDeg;
 
-constexpr int hashMe(const char *name)
+constexpr uint hashMe(const char *name)
 {
-    const int hash = name[0] | (name[1] << 8) | (name[2] << 16);
+    const uint hash = name[0] | (name[1] << 8) | (name[2] << 16);
     return hash;
 }
 
@@ -68,6 +68,34 @@ void printMe(const int hash)
     fputc(hash & 0xFF, stdout);
     fputc((hash>>8) & 0xFF, stdout);
     fputc((hash>>16) & 0xFF, stdout);
+}
+
+void populatePostState(const char *stateName, int stateHash, unordered_set<int> &postSet, SimpleQueue &toAdd)
+{
+    fputs("Post ", stdout);
+    fputs(stateName, stdout);
+    fputc(':', stdout);
+
+    toAdd.push(stateHash);
+    // postSet.insert(stateHash);
+    // fputc(' ', stdout);
+    // printMe(stateHash);
+    while (!toAdd.empty())
+    {
+        auto p = toAdd.pop();
+        
+        for (auto &&o : outputs[p])
+        {
+            if (!postSet.contains(o))
+            {
+                toAdd.push(o);
+                postSet.insert(o);
+                fputc(' ', stdout);
+                printMe(o);
+            }
+        }
+    }
+    fputc('\n', stdout);
 }
 
 void solvePartOne(void)
@@ -101,97 +129,103 @@ void solvePartOne(void)
     printf("%llu\n", paths[outHash]);
 }
 
-// void solvePartTwo(const int outHash)
-// {
-//     constexpr int svrHash = hashMe("svr");
-//     constexpr int dacHash = hashMe("dac");
-//     constexpr int fftHash = hashMe("fft");
+void solvePartTwo(void)
+{
+    constexpr int inHash = hashMe("svr");
+    constexpr int dacHash = hashMe("dac");
+    constexpr int fftHash = hashMe("fft");
+    constexpr int outHash = hashMe("out");
 
-//     unordered_set<int> postFft;
-//     unordered_set<int> postDac;
+    SimpleQueue bfs;
+    auto it = inDeg.cbegin(), ite = inDeg.cend();
+    while (it != ite)
+    {
+        if (!it->second)
+            bfs.push(it->first);
+        it++;
+    }
 
-//     for (auto &&o : outputs[fftHash])
-//         postFft.insert(o);
-//     for (auto &&o : outputs[dacHash])
-//         postDac.insert(o);
+    SimpleQueue toAdd;
+    unordered_set<int> postDac;
+    unordered_set<int> postFft;
+    populatePostState("DAC", dacHash, postDac, toAdd);
+    populatePostState("FFT", fftHash, postFft, toAdd);
 
-//     // queue<int> bfs;
-//     SimpleQueue bfs;
-//     bfs.push(svrHash);
+    unordered_map<int, ull> paths;
+    paths[inHash] = 1;
 
-//     ull total = 0;
-//     while (!bfs.empty())
-//     {
-//         int f = bfs.pop();
-//         int v = f & 0xFFFFFF;
-//         for (auto &&n : outputs[v])
-//         {
-//             bool dacFlag = f & 0x1000000;
-//             bool fftFlag = f & 0x2000000;
+    while (!bfs.empty())
+    {
+        int f = bfs.pop();
+        int v = f & 0xFFFFFF;
+        bool dacFlag = f & 0x1000000;
+        bool fftFlag = f & 0x2000000;
+        // bool dacFlag = postDac.contains(v);
+        // bool fftFlag = postFft.contains(v);
 
-//             if (n == outHash)
-//             {
-//                 if (dacFlag && fftFlag)
-//                     total++;
-//             }
-//             else
-//             {
-//                 if (n == dacHash)
-//                 {
-//                     dacFlag = true;
-//                 }
-//                 else if (n == fftHash)
-//                 {
-//                     fftFlag = true;
-//                 }
+        printMe(v);
+        printf(": paths %llu, d:%d, f:%d\n", paths[v], dacFlag, fftFlag);
+        for (auto &&n : outputs[v])
+        {
+            printf(" -> ");
+            printMe(n);
+            printf(": inDeg %llu, cpaths %llu->", inDeg[n], paths[n]);
+            
+            if (n == outHash)
+            {
+                // if (dacFlag && fftFlag)
+                    paths[n] += paths[v];
+            }
+            else
+            {
+                // Flag is set once visited,
+                if (n==dacHash || postDac.contains(v))
+                    dacFlag = 1;
+                if (n == fftHash || postFft.contains(v))
+                    fftFlag = 1;
 
-//                 if ((!fftFlag && postFft.contains(n)) || (!dacFlag && postDac.contains(n)))
-//                 {
-//                     ;
-//                 }
-//                 else
-//                 {
-//                     int hashedN = (((int)dacFlag) << 24) | (((int)fftFlag) << 25) | n;
+                // Don't add to post-dac/fft state if not currently on hash.
+                // Avoid adding path count to a post d/f device if we are not in a post d/f device
+                if (!((!dacFlag && postDac.contains(n)) || (!fftFlag && postFft.contains(n))))
+                // if (!((postDac.contains(n) && v != dacHash) || (postFft.contains(n) && v != fftHash)))
+                    paths[n] += paths[v];
 
-//                     // for (int i = 31; i >= 0; --i)
-//                     // {
-//                     //     fputc((hashedN & (1<<i)) ? '1' : '0', stdout);
-//                     //     if (i == 24 || i == 16 || i == 8)
-//                     //         fputc(' ', stdout);
-//                     // }
-//                     // fputc('\n', stdout);
+                // Subtract from indegree of neighbor, and add it to search if it has no more incoming edges.
+                if (!--inDeg[n])
+                    bfs.push((dacFlag<<24)|(fftFlag<<25)|n);
+            }
 
-//                     // 0..7 is dev[0], 8..15 is dev[1], 16..23 is dev[2]
-//                     bfs.push(hashedN);
-//                 }
-//             }
-//         }
-//     }
+            printf("%llu, dac:%d, fft:%d\n", paths[n], dacFlag, fftFlag);
+        }
+    }
 
-//     printf("%llu\n", total);
-// }
+    printf("%llu\n", paths[outHash]);
+}
 
 int main(void)
 {
-    while (!feof(stdin))
+    while (true)
     {
         char dev[3];
         REP(i, 0, 2)
             dev[i] = (char)fgetc(stdin);
-            
+
         // Discard : in input.
         fgetc(stdin);
 
-        const int device = hashMe(dev);
+        if (feof(stdin))
+            break;
+
+        const uint device = hashMe(dev);
         if (!inDeg.contains(device))
             inDeg[device] = 0;
 
-        while (fgetc(stdin) != '\n' && !feof(stdin))
+        while (fgetc(stdin) != '\n')
         {
             REP(i,0,2)
                 dev[i] = (char)fgetc(stdin);
 
-            int outp = hashMe(dev);
+            uint outp = hashMe(dev);
             outputs[device].emplace_back(outp);
             inDeg[outp]++;
         }
@@ -209,9 +243,8 @@ int main(void)
     //     fputc('\n', stdout);
     // }
 
-    constexpr int outHash = hashMe("out");
-    solvePartOne();
-    // solvePartTwo(outHash);
+    // solvePartOne();
+    solvePartTwo();
 
     return 0;
 }
