@@ -26,10 +26,12 @@ int main(void)
         // len-ref
         bitset<10> goal(s, 1, len, '.', '#');
 
+        int G = (int)goal.to_ulong();
+
         cout << ((string_view)goal.to_string('.', '#')).substr(10-len) << ' ' << len << "   buttons: ";
 
         vector<bitset<10>> buttons(13);
-        cout.flush();
+        vi B;
 
         size_t p = len;
         int b = 0;
@@ -42,6 +44,7 @@ int main(void)
                 buttons[b].set(len - 1 - ((int)s[p] - '0')), ++p;
 
             cout << b << ": " << ((string_view)buttons[b].to_string('.', '#')).substr(10-len) << ' ';
+            B.emplace_back((int)buttons[b].to_ulong());
             b++;
         }
 
@@ -61,7 +64,29 @@ int main(void)
             ptr = from_chars(ptr + 1, s.c_str() + SZ(s), joltages[len - i]).ptr;
             cout << joltages[len - i] << " \n"[i == len];
         }
+        
+        // Minimum number of presses to get to goal state...
+        // Capped at number of buttons, since pressing buttons multiple times is a no-op.
+        
+        // Example with 5 buttons:
+        // {}, {0}, {1}, {2}, {3}, {4}, {01}, {02}, {03}, {04}, {05}
+        // 00000 00001 00010 00100 01000 10000 00011
+        auto minWeight = SZ(B);
+        REP(comb, 0u, (1u << SZ(B)) - 1)
+        {
+            int state{0};
+            for (int bit = 0; bit != SZ(B); ++bit)
+                state ^= (comb & (1 << bit) ? B[bit] : 0);
+            if (state == G && popcount(comb) < minWeight)
+            {
+                minWeight = popcount(comb);
+            }
+        }
+        printf("Total %llu->%llu\n", total, total + minWeight);
+        total += minWeight;
     }
+
+    printf("%llu\n", total);
 
     return 0;
 }
