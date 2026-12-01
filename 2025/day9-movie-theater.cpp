@@ -190,6 +190,14 @@ int main(void)
     ......X...X
     ......&XXX#
     
+    Go around points, count left and right turns, this tells you if it CW or CCW
+    Per red tile, if it is a left(right) turn and we are CW(CCW), then 3 regions are interior, else 1 is interior.
+    When flagging what quadrants are okay per tile:
+        rightmost tile that is highest has down-left quadrant okay only.
+        Iterate along from this tile to determine which quadrants are okay for each tile.
+        
+        Went down to get here: 
+    
     Case: BL and TR corners:
         BL, check up and right
         TR, check down and left

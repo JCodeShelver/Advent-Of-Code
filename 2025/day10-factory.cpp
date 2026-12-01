@@ -52,38 +52,47 @@ int main(void)
         // s[p] == ' ', so just before joltages.
         while (s[++p] != '{')
             ;
-
         // s[p] is '{'
 
         // These numbers can and often are 2+ digits, parse using from_chars.
         vi joltages(len);
+        int maxJoltage{0};  // Lower bound on number of buttons to press for joltage cntrs.
+        ull sumJoltages{0}; // Upper bound on number of buttons to press for joltage counting.
         const char *ptr = s.data() + p;
         REP(i, 1, len)
         {
             // Assign joltages to each light, since each light is at index len-1-l instead of l.
             ptr = from_chars(ptr + 1, s.c_str() + SZ(s), joltages[len - i]).ptr;
+            maxJoltage = max(maxJoltage, joltages[len - i]);
+            sumJoltages += joltages[len - i];
             cout << joltages[len - i] << " \n"[i == len];
         }
         
+        // STEP 1:
         // Minimum number of presses to get to goal state...
         // Capped at number of buttons, since pressing buttons multiple times is a no-op.
-        
-        // Example with 5 buttons:
-        // {}, {0}, {1}, {2}, {3}, {4}, {01}, {02}, {03}, {04}, {05}
-        // 00000 00001 00010 00100 01000 10000 00011
         auto minWeight = SZ(B);
         REP(comb, 0u, (1u << SZ(B)) - 1)
         {
             int state{0};
             for (int bit = 0; bit != SZ(B); ++bit)
                 state ^= (comb & (1 << bit) ? B[bit] : 0);
+         
             if (state == G && popcount(comb) < minWeight)
-            {
                 minWeight = popcount(comb);
-            }
         }
         printf("Total %llu->%llu\n", total, total + minWeight);
         total += minWeight;
+        
+        
+        // STEP 2:
+        // Iterate touch from maxJoltage to sumJoltages (lower to upper bounds on number of presses),
+        // and try all distributions of button presses with a total of touch number of presses.
+        ull touches{maxJoltage};
+        for (; touches <= sumJoltages; ++touches)
+        {
+            vector<
+        }
     }
 
     printf("%llu\n", total);
